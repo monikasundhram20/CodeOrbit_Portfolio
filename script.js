@@ -1,11 +1,6 @@
 (function () {
-  const root = document.documentElement;
-  const themeToggle = document.getElementById("themeToggle");
-  const sunIcon = document.getElementById("themeIconSun");
-  const moonIcon = document.getElementById("themeIconMoon");
   const menuToggle = document.getElementById("menuToggle");
   const navMenu = document.getElementById("navMenu");
-  const scrollProgress = document.getElementById("scrollProgress");
   const backToTop = document.getElementById("backToTop");
   const currentYear = document.getElementById("currentYear");
 
@@ -13,45 +8,7 @@
     currentYear.textContent = new Date().getFullYear();
   }
 
-  // Theme initialization & toggle
-  function isDarkActive() {
-    const explicit = root.getAttribute("data-theme");
-    if (explicit) return explicit === "dark";
-    return window.matchMedia("(prefers-color-scheme: dark)").matches;
-  }
-
-  function syncThemeIcons() {
-    const dark = isDarkActive();
-    if (sunIcon && moonIcon) {
-      sunIcon.style.display = dark ? "block" : "none";
-      moonIcon.style.display = dark ? "none" : "block";
-    }
-  }
-
-  try {
-    const savedTheme = localStorage.getItem("theme");
-    if (savedTheme === "light" || savedTheme === "dark") {
-      root.setAttribute("data-theme", savedTheme);
-    }
-  } catch (e) {
-    // Ignore storage access errors
-  }
-  syncThemeIcons();
-
-  if (themeToggle) {
-    themeToggle.addEventListener("click", function () {
-      const next = isDarkActive() ? "light" : "dark";
-      root.setAttribute("data-theme", next);
-      try {
-        localStorage.setItem("theme", next);
-      } catch (e) {
-        // Ignore storage access errors
-      }
-      syncThemeIcons();
-    });
-  }
-
-  // Mobile navigation
+  // Mobile Menu Toggle
   if (menuToggle && navMenu) {
     menuToggle.addEventListener("click", function () {
       const isOpen = navMenu.classList.toggle("open");
@@ -66,130 +23,61 @@
     });
   }
 
-  // Subtle role typing effect
-  const typingEl = document.getElementById("typingText");
-  if (typingEl) {
-    const roles = [
-      "Web Developer",
-      "Frontend Enthusiast",
-      "Python & FastAPI Learner",
-      "Problem Solver"
-    ];
-    let roleIdx = 0;
-    let charIdx = roles[0].length;
-    let deleting = true;
-
-    function tick() {
-      const current = roles[roleIdx];
-      if (deleting) {
-        charIdx--;
-      } else {
-        charIdx++;
-      }
-      typingEl.textContent = current.slice(0, charIdx);
-
-      let delay = deleting ? 40 : 80;
-      if (!deleting && charIdx === current.length) {
-        deleting = true;
-        delay = 1800;
-      } else if (deleting && charIdx === 0) {
-        deleting = false;
-        roleIdx = (roleIdx + 1) % roles.length;
-        delay = 350;
-      }
-      setTimeout(tick, delay);
-    }
-
-    setTimeout(tick, 1800);
-  }
-
-  // Intersection Observer for reveal, counters, and skill bars
-  const revealObserver = new IntersectionObserver(
+  // Scroll Reveal, Skill Bars & Counters
+  const observer = new IntersectionObserver(
     function (entries) {
       entries.forEach(function (entry) {
         if (!entry.isIntersecting) return;
         entry.target.classList.add("show");
 
-        entry.target.querySelectorAll(".skill-fill").forEach(function (bar) {
-          const targetWidth = bar.getAttribute("data-width");
-          if (targetWidth) {
-            bar.style.width = targetWidth + "%";
-          }
+        entry.target.querySelectorAll(".skill-bar-fill").forEach(function (bar) {
+          const width = bar.getAttribute("data-width");
+          if (width) bar.style.width = width + "%";
         });
 
         entry.target.querySelectorAll("[data-count]").forEach(function (counter) {
           const target = parseInt(counter.getAttribute("data-count"), 10);
           const suffix = counter.getAttribute("data-suffix") || "";
-          let count = 0;
-          const stepMs = Math.max(40, Math.floor(600 / Math.max(target, 1)));
+          let current = 0;
+          const stepMs = Math.max(50, Math.floor(600 / Math.max(target, 1)));
           const timer = setInterval(function () {
-            count++;
-            counter.textContent = count + (count >= target ? suffix : "");
-            if (count >= target) {
-              clearInterval(timer);
-            }
+            current++;
+            counter.textContent = current + (current >= target ? suffix : "");
+            if (current >= target) clearInterval(timer);
           }, stepMs);
         });
 
-        revealObserver.unobserve(entry.target);
+        observer.unobserve(entry.target);
       });
     },
     { threshold: 0.12 }
   );
 
   document.querySelectorAll(".reveal").forEach(function (el) {
-    revealObserver.observe(el);
+    observer.observe(el);
   });
 
-  // Skill filter tabs
-  const skillTabs = document.querySelectorAll(".skill-tab");
-  const skillItems = document.querySelectorAll(".skill-item");
-
-  skillTabs.forEach(function (tab) {
-    tab.addEventListener("click", function () {
-      const filter = tab.getAttribute("data-filter");
-      skillTabs.forEach(function (t) {
-        const active = t === tab;
-        t.classList.toggle("active", active);
-        t.setAttribute("aria-selected", String(active));
-      });
-
-      skillItems.forEach(function (item) {
-        const category = item.getAttribute("data-category");
-        const visible = filter === "all" || category === filter;
-        item.classList.toggle("hidden", !visible);
-      });
-    });
-  });
-
-  // Scroll progress, back-to-top, and active nav link
+  // Active Nav Link & Back to Top
   const navLinks = navMenu ? Array.from(navMenu.querySelectorAll("a")) : [];
   const sections = Array.from(document.querySelectorAll("main section[id]"));
 
   window.addEventListener(
     "scroll",
     function () {
-      const doc = document.documentElement;
-      const scrollTop = doc.scrollTop || document.body.scrollTop;
-      const maxScroll = doc.scrollHeight - doc.clientHeight;
-
-      if (scrollProgress) {
-        scrollProgress.style.width = (maxScroll > 0 ? (scrollTop / maxScroll) * 100 : 0) + "%";
-      }
-
+      const scrollTop = document.documentElement.scrollTop || document.body.scrollTop;
       if (backToTop) {
         backToTop.classList.toggle("show", scrollTop > 420);
       }
 
-      let activeId = "home";
-      sections.forEach(function (section) {
-        if (section.getBoundingClientRect().top <= 140) {
-          activeId = section.id;
+      let currentId = "home";
+      sections.forEach(function (sec) {
+        if (sec.getBoundingClientRect().top <= 160) {
+          currentId = sec.id;
         }
       });
 
       navLinks.forEach(function (link) {
-        link.classList.toggle("active", link.getAttribute("href") === "#" + activeId);
+        link.classList.toggle("active", link.getAttribute("href") === "#" + currentId);
       });
     },
     { passive: true }
@@ -201,64 +89,58 @@
     });
   }
 
-  // Copy email with toast feedback
-  const copyEmailBtn = document.getElementById("copyEmailBtn");
-  const toast = document.getElementById("toast");
-  let toastTimeout;
+  // Contact Form -> Pre-filled mailto
+  const contactForm = document.getElementById("contactForm");
+  if (contactForm) {
+    contactForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      const name = document.getElementById("senderName").value.trim();
+      const email = document.getElementById("senderEmail").value.trim();
+      const phone = document.getElementById("senderPhone").value.trim();
+      const subject = document.getElementById("senderSubject").value.trim();
+      const message = document.getElementById("senderMessage").value.trim();
 
-  function showToast(message) {
-    if (!toast) return;
-    toast.textContent = message;
-    toast.classList.add("show");
-    clearTimeout(toastTimeout);
-    toastTimeout = setTimeout(function () {
-      toast.classList.remove("show");
-    }, 2400);
-  }
+      const bodyLines = [
+        "Name: " + name,
+        "Email: " + email,
+        phone ? "Phone: " + phone : "",
+        "",
+        message
+      ].filter(Boolean).join("\n");
 
-  if (copyEmailBtn) {
-    copyEmailBtn.addEventListener("click", function () {
-      const email = "monikasundhram20@gmail.com";
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(email).then(
-          function () {
-            showToast("Copied: " + email);
-          },
-          function () {
-            showToast("Email: " + email);
-          }
-        );
-      } else {
-        showToast("Email: " + email);
-      }
+      const mailtoUrl =
+        "mailto:monikasundhram20@gmail.com?subject=" +
+        encodeURIComponent(subject || "Portfolio Inquiry") +
+        "&body=" +
+        encodeURIComponent(bodyLines);
+
+      window.location.href = mailtoUrl;
     });
   }
 
-  // Project case study modal
-  const caseStudies = {
+  // Project Modal
+  const projectsData = {
     qlearn: {
-      meta: "PROJECT 01 · 2025",
-      title: "Q-Learn — Quantum Learning Platform",
+      meta: "2025 · QUANTUM LEARNING PLATFORM",
+      title: "Q-Learn – Quantum Learning Platform",
       summary:
-        "Built to bridge the gap between abstract quantum mechanics theory and hands-on experimentation. Students can read structured lessons, test their understanding via quizzes, and simulate real quantum circuits.",
+        "A web platform to learn quantum computing concepts with interactive simulations and quizzes.",
       highlights: [
-        "Modular React frontend for progressive lesson paths and interactive quiz feedback.",
-        "FastAPI backend serving circuit simulation results powered by Qiskit.",
-        "SQLite persistence for user progress and quiz scores.",
-        "Rule-based AI tutor that gives contextual hints when learners get stuck."
+        "Lesson modules and quiz system",
+        "Circuit lab using Qiskit",
+        "Rule-based AI tutor"
       ],
       tags: ["React", "FastAPI", "SQLite", "Qiskit"]
     },
     expense: {
-      meta: "PROJECT 02 · 2024",
+      meta: "2024 · PERSONAL FINANCE APP",
       title: "Expense Tracker",
       summary:
-        "A lightweight personal finance tracker designed for clarity and speed, helping users record daily transactions, categorize spending, and review monthly totals at a glance.",
+        "A personal finance web app to track daily expenses and manage budgets.",
       highlights: [
-        "Responsive HTML, CSS, and vanilla JavaScript interface for quick entry and editing.",
-        "Flask REST endpoints handling CRUD operations cleanly.",
-        "SQLite database storing categorized transactions and monthly summaries.",
-        "Clear category-wise breakdown to spot spending patterns."
+        "Add, edit and delete expenses",
+        "Category-wise view",
+        "Monthly summary"
       ],
       tags: ["HTML", "CSS", "JavaScript", "Flask", "SQLite"]
     }
@@ -273,19 +155,19 @@
   const modalTags = document.getElementById("modalTags");
 
   function openModal(key) {
-    const data = caseStudies[key];
+    const data = projectsData[key];
     if (!data || !modal) return;
     modalMeta.textContent = data.meta;
     modalTitle.textContent = data.title;
     modalSummary.textContent = data.summary;
     modalHighlights.innerHTML = data.highlights
-      .map(function (item) {
-        return "<li>" + item + "</li>";
+      .map(function (h) {
+        return "<li>" + h + "</li>";
       })
       .join("");
     modalTags.innerHTML = data.tags
-      .map(function (tag) {
-        return '<span class="tech-tag">' + tag + "</span>";
+      .map(function (t) {
+        return '<span class="amber-pill">' + t + "</span>";
       })
       .join("");
     modal.classList.add("open");
@@ -304,16 +186,12 @@
     });
   });
 
-  if (modalClose) {
-    modalClose.addEventListener("click", closeModal);
-  }
-
+  if (modalClose) modalClose.addEventListener("click", closeModal);
   if (modal) {
     modal.addEventListener("click", function (e) {
       if (e.target === modal) closeModal();
     });
   }
-
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") closeModal();
   });
